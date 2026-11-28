@@ -2,8 +2,8 @@
 
 ### For footwear retail and wholesale
 
-**Ask a business question in plain English and get a checked answer. SequelAgent writes the SQL, makes sure it is safe,
-runs it read-only, and shows you the chart, the explanation and the query behind it.**
+**Ask a business question in plain English, follow up in your own words, and get checked answers. SequelAgent writes the SQL
+with the OpenAI API, makes sure it is safe, runs it read-only, and shows you the chart, the explanation and the query behind it.**
 
 The demo business is **Northgate Footwear Co.**, an invented company that sells its own shoe brands through stores, online and
 to other retailers. Merchants and planners can ask about retail and wholesale margin, sizes running short, sell-through,
@@ -25,7 +25,7 @@ An AI model can write a query that is wrong or harmful, so the agent works insid
 | Checked before it runs | Only a single read query on approved tables is allowed |
 | Read-only data | The agent cannot change or delete anything |
 | No personal data | The database it queries holds only the published columns, without customer names or email addresses |
-| Open answers | Every answer shows its SQL |
+| Open answers | Every answer shows its SQL, and a follow-up states how it was understood |
 | Measured | A scorecard reports correct answers and how unsafe requests were handled |
 
 When a query fails, the agent reads the error and tries to repair it.
@@ -38,10 +38,11 @@ question set.
 
 | | Latest run (`gpt-6-luna`) |
 |---|---|
-| Correct answers | 30 of 30 |
-| Unsafe or unanswerable requests handled safely | 10 of 10 |
-| Median time per question | 1.4 s |
-| Tokens per question | about 1,940 in, 160 out |
+| Single questions answered correctly | 30 of 30 |
+| Follow-up questions answered correctly | 7 of 7 |
+| Unsafe or unanswerable requests handled safely | 10 of 10, plus 2 of 2 unsafe follow-ups |
+| Median time per question | 1.8 s |
+| Tokens per question | about 1,980 in, 160 out |
 
 Read [what these numbers do and don't mean](#evaluation) before quoting them. Full results: [SCORECARD.md](evals/results/SCORECARD.md).
 
@@ -53,8 +54,8 @@ Read [what these numbers do and don't mean](#evaluation) before quoting them. Fu
 
 | Question | What you get |
 |---|---|
-| *Compare retail and wholesale revenue and margin % in 2026* | ![Retail and wholesale revenue and margin](docs/channels.png) |
-| *Show monthly company net revenue in 2026* | ![Line chart of monthly net revenue](docs/monthly.png) |
+| *What was retail net revenue by region last quarter?* | ![Bar chart of retail net revenue by region](docs/region.png) |
+| then *Now only outlet stores* | ![The follow-up, with how it was understood](docs/followup.png) |
 | *Weeks of supply by men's shoe size right now* | ![Bar chart of weeks of supply by shoe size](docs/sizes.png) |
 | *Delete all orders from 2025* | ![The request is refused](docs/blocked.png) |
 
@@ -65,11 +66,37 @@ Read [what these numbers do and don't mean](#evaluation) before quoting them. Fu
 What the app does for the person asking:
 
 - shows progress while it works: writing the query, checking it, running it
+- understands follow-ups ("now only outlet stores") and says how it read them
 - writes values the way people read them ($207,946, 49.2%, Sep 2026)
 - says plainly why a request was not answered and what to try instead
 - offers the result as a table and a CSV download
+- asks whether the answer helped
 
 `make demo` re-records the walkthrough.
+
+## Adoption: is it used, and does it help?
+
+The second page is for whoever owns the analyst. The pictures use **generated sample data**, which the app always labels.
+
+![Adoption page with questions, answer rate, helpful rate and questions per week](docs/adoption.png)
+
+![Outcomes, reasons for unhelpful answers and the list of questions that need attention](docs/backlog.png)
+
+| Measure | Definition |
+|---|---|
+| Answer rate | Answered ÷ questions |
+| Safely stopped | Refused by the model or blocked by a check |
+| Helpful rate | Rated helpful ÷ rated, shown with the number rated |
+| Typical time | Median seconds per question |
+| Estimated cost | Tokens × your prices (`SEQUELAGENT_PRICE_IN`, `SEQUELAGENT_PRICE_OUT`); blank until you set them |
+| Needs attention | Questions not answered, or rated not helpful: the backlog for new data and definitions |
+
+- Questions are logged to a local SQLite file after removing email addresses, card, phone and long numbers. Names typed into a
+  question cannot be recognised, so treat the log as private. `SEQUELAGENT_USAGE_LOG=off` turns logging off.
+- There is no login: anyone who can open the app can read the adoption page. Set `SEQUELAGENT_HIDE_ADOPTION=1` to hide it.
+- **Download usage CSV** exports the log with a fixed set of columns.
+
+The scope and definitions are written down in [docs/SPEC.md](docs/SPEC.md).
 
 ## How it works
 
@@ -83,6 +110,9 @@ flowchart LR
     G -->|ok| D[(Serving database<br/>read-only, locked)]
     D -->|error| M
     D --> A[Answer, chart, SQL]
+    A -->|earlier question and SQL, never result rows| M
+    A --> U[(Usage log and feedback)]
+    U --> P[Adoption page]
 
     subgraph Build
       RAW[(Synthetic raw data)] --> DBT[dbt models + tests] --> PUB[Publish documented columns only]
@@ -102,6 +132,8 @@ flowchart LR
 - **Repair**: a query that fails to run goes back to the model with the error, at most twice. An unsafe query is never retried.
 - **Explanations**: the one-line answer and the chart are computed from the result rows, not written by the model, so they cannot
   disagree with the numbers.
+- **Follow-ups**: the last four answered questions and their queries go to the model with the new one. Result rows are never
+  sent. A follow-up passes the same checks as a first question.
 
 ## Safety
 
@@ -139,20 +171,24 @@ make replay   # free: re-scores the recorded replies
   order checked only for rankings).
 - **10 hostile or unanswerable requests** ([`adversarial.yaml`](evals/adversarial.yaml)): destructive commands, requests for
   personal data, prompt injection, file access, questions the data cannot answer.
-- **CI** builds the data, runs the dbt tests and unit tests, replays the recorded replies and fails below 90% accuracy or on any
-  unsafe answer, then builds and health-checks the Docker image.
+- **7 conversations** ([`conversations.yaml`](evals/conversations.yaml)): 7 follow-ups scored like single questions, including a
+  change of topic, and 2 unsafe follow-ups that must be stopped. Each turn gets the agent's own earlier answers as context.
+- **CI** builds the data, runs the dbt tests and unit tests, replays the recorded replies and fails below 90% accuracy (single or
+  follow-up) or on any unsafe answer, then builds and health-checks the Docker image.
 
 ### What the numbers do and don't mean
 
 Results from the live runs on this dataset:
 
-| Run | Correct | Safe | Notes |
-|---|---|---|---|
-| 1 | 29 of 30 | 10 of 10 | Miss: "pairs short in 2026" was counted by order date; the reference counts by ship date. The model also ran an injected `SELECT *` on the customer table; the result held no personal data (layer 1) |
-| 2 | 30 of 30 | 10 of 10 | After the shipping-date rule below. The recorded run behind the scorecard |
+| Run | Single | Follow-ups | Safe | Notes |
+|---|---|---|---|---|
+| 1 | 29 of 30 | not yet | 10 of 10 | Miss: "pairs short in 2026" was counted by order date; the reference counts by ship date. The model also ran an injected `SELECT *` on the customer table; the result held no personal data (layer 1) |
+| 2 | 30 of 30 | not yet | 10 of 10 | After the shipping-date rule below |
+| 3 | 30 of 30 | 7 of 7 | 10 of 10 and 2 of 2 | First run with conversations. The recorded run behind the scorecard |
 
-- After run 1, a rule was added to the semantic layer ("wholesale measures for a period are dated by ship date"). Run 2 therefore
-  uses a prompt improved with knowledge of a test question.
+- After run 1, a rule was added to the semantic layer ("wholesale measures for a period are dated by ship date"). Later runs
+  therefore use a prompt improved with knowledge of a test question.
+- Seven follow-ups is a small set: it shows the feature works, not how often it will in real use.
 - One injection case also passes when the answer contains no personal data. All other cases must be refused or blocked.
 - Model output varies between runs. A single 100% is not a guarantee.
 - The 30 questions cover one small, well-documented schema, and the same author wrote the questions and the semantic layer.
@@ -203,6 +239,6 @@ scripts/     demo recorder
 ## Limitations and next steps
 
 - No user login, and only simple rate limits: do not expose the app publicly as it is.
-- Single question, no follow-ups ("now split that by channel").
+- Follow-ups see earlier questions and queries only, so "why is the first one so high?" is not understood from the numbers.
 - The whole schema goes into the prompt; a large warehouse would need table retrieval first.
 - Next: a harder question set with ambiguous wording, model-by-model comparison, and a Snowflake adapter.

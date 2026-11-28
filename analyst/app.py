@@ -1,7 +1,9 @@
 """Streamlit front end: streamlit run analyst/app.py"""
 import html
 import json
+import os
 import sys
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -10,7 +12,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from analyst import agent, overview, present, semantic, warehouse
+from analyst import adoption_view, agent, overview, present, semantic, ui, usage, warehouse
 from analyst.config import ROOT, load_env, model_name
 from analyst.limits import RateLimit
 from analyst.llm import ModelError, OpenAIModel
@@ -24,7 +26,6 @@ EXAMPLES = [("💰", "Channels", "Compare retail and wholesale revenue and margi
 STEPS = {"writing": "🧠  Planning the analysis and writing SQL", "checking": "🛡️  Reviewing the query against safety rules",
          "running": "⚡  Querying the warehouse", "repairing": "🔧  That failed: correcting the query"}
 COMPANY = "Northgate Footwear Co."
-ACCENT = "#4F46E5"
 
 STYLE = """
 <style>
@@ -49,11 +50,15 @@ header[data-testid="stHeader"] {background: transparent;}
 .big {background: #fff; border: 1px solid #E6E8F2; border-radius: 16px; padding: 20px 24px; margin-bottom: 12px;}
 .big .n {font-size: 2.6rem; font-weight: 750; color: #312E81; line-height: 1.15;}
 .big .l {color: #5B5F7A; font-size: .9rem;}
-div[data-testid="stButton"] button {width: 100%; text-align: left; justify-content: flex-start; background: #fff; border: 1px solid #E0E3F0;
+.turn {border-left: 3px solid #C7D2FE; padding: 2px 0 2px 12px; margin: 0 0 10px 0;}
+.turn .q {font-weight: 650; color: #14162B;} .turn .a {color: #5B5F7A; font-size: .9rem;}
+.asked {font-size: 1.05rem; font-weight: 700; color: #14162B; margin: 8px 0 2px 0;}
+.understood {color: #3730A3; background: #EEF2FF; border-radius: 10px; padding: 8px 12px; font-size: .9rem; margin: 4px 0 6px 0;}
+[class*="st-key-example-"] button {width: 100%; text-align: left; justify-content: flex-start; background: #fff; border: 1px solid #E0E3F0;
        min-height: 88px; height: auto;}
-div[data-testid="stButton"] button p {white-space: normal; text-align: left; line-height: 1.4;}
-div[data-testid="stButton"] button > div {justify-content: flex-start; width: 100%;}
-div[data-testid="stButton"] button:hover {border-color: #4F46E5; box-shadow: 0 4px 14px rgba(79,70,229,.14);}
+[class*="st-key-example-"] button p {white-space: normal; text-align: left; line-height: 1.4;}
+[class*="st-key-example-"] button > div {justify-content: flex-start; width: 100%;}
+[class*="st-key-example-"] button:hover {border-color: #4F46E5; box-shadow: 0 4px 14px rgba(79,70,229,.14);}
 div[data-testid="stForm"] {background: #fff; border: 1px solid #E6E8F2; border-radius: 16px;}
 div[data-testid="stTextInput"] input {font-size: 1.08rem;}
 </style>
@@ -145,9 +150,9 @@ def draw(a: agent.Answer) -> None:
             y=alt.Y("y:Q", title=present.label(y), axis=alt.Axis(format=axis_format, gridColor="#EEF0F7")),
             tooltip=[alt.Tooltip("x:N", title=present.label(x)), alt.Tooltip("shown:N", title=present.label(y))])
         if kind == "bar":
-            marks = base.mark_bar(color=ACCENT, cornerRadiusTopLeft=8, cornerRadiusTopRight=8)
+            marks = base.mark_bar(color=ui.ACCENT, cornerRadiusTopLeft=8, cornerRadiusTopRight=8)
         else:
-            marks = base.mark_line(color=ACCENT, strokeWidth=3, point=alt.OverlayMarkDef(color=ACCENT, size=80, filled=True))
+            marks = base.mark_line(color=ui.ACCENT, strokeWidth=3, point=alt.OverlayMarkDef(color=ui.ACCENT, size=80, filled=True))
         if len(data) <= 10:
             marks = marks + base.mark_text(dy=-12, fontSize=13, fontWeight="bold", color="#14162B").encode(text="shown:N")
         st.altair_chart(marks.properties(height=340).configure_view(strokeWidth=0), width="stretch")
@@ -180,42 +185,97 @@ def show_answer(a: agent.Answer) -> None:
     st.caption(f"{a.seconds}s · {a.attempts} attempt(s) · {a.input_tokens + a.output_tokens:,} tokens")
 
 
+def reset() -> None:
+    for key in ("thread", "answer", "event_id", "pending"):
+        st.session_state.pop(key, None)
+
+
 def pick(question: str) -> None:
-    st.session_state.question = question
+    reset()                                              # an example is a new conversation
     st.session_state.pending = question
 
 
-sidebar()
-header()
-
-with st.form("ask", clear_on_submit=False, border=True):
-    left, right = st.columns([6, 1], vertical_alignment="bottom")
-    left.text_input("Ask your AI analyst", key="question", placeholder="e.g. Sell-through by brand in August 2026",
-                    max_chars=agent.MAX_QUESTION)
-    if right.form_submit_button("Ask →", type="primary", width="stretch"):
-        st.session_state.pending = st.session_state.question
-
-question = st.session_state.pop("pending", None)
-if question and question.strip():
+def run_question(question: str) -> None:
     limit = st.session_state.setdefault("limit", RateLimit(calls=20, seconds=600))
     if not limit.allow():
         st.warning("That is a lot of questions in a short time. Please wait a few minutes.")
-        question = ""
-if question and question.strip():
+        return
+    thread = st.session_state.setdefault("thread", [])
     try:
         with st.status("SequelAgent is working…", expanded=True) as status:
-            a = agent.ask(question, model(), on_step=lambda step: status.write(STEPS[step]))
+            a = agent.ask(question, model(), on_step=lambda step: status.write(STEPS[step]),
+                          history=[agent.Turn(t.question, t.sql) for t in thread])
             status.update(label="Done", state="complete", expanded=False)
-        st.session_state.answer = a
     except (ModelError, FileNotFoundError) as exc:
         st.session_state.pop("answer", None)
         st.error(str(exc))
+        return
+    st.session_state.answer = a
+    st.session_state.event_id = usage.record(a, st.session_state.session, "app", model().model)
+    if a.status == "answered":                           # only answered turns become context for the next question
+        thread.append(a)
+        del thread[:-agent.MAX_HISTORY]
 
-if "answer" in st.session_state:
-    show_answer(st.session_state.answer)
-    st.markdown("#### Try another")
-else:
-    st.markdown("#### Not sure where to start? Pick one")
-columns = st.columns(3)
-for i, (icon, topic, text) in enumerate(EXAMPLES):
-    columns[i % 3].button(f"{icon} **{topic}**  \n{text}", key=f"example-{i}", on_click=pick, args=(text,), width="stretch")
+
+def earlier_turns(current: agent.Answer) -> None:
+    for turn in [t for t in st.session_state.get("thread", []) if t is not current]:
+        st.html(f'<div class="turn"><div class="q">{html.escape(turn.question)}</div>'
+                f'<div class="a">{html.escape(turn.message)}</div></div>')
+
+
+def feedback(event_id: str) -> None:
+    st.caption("Was this answer helpful?")
+    vote = st.feedback("thumbs", key=f"vote-{event_id}")          # 1 is up, 0 is down
+    saved = st.session_state.setdefault("votes", {})
+    if vote is not None and saved.get(event_id) != vote:          # keep the vote even if no reason follows
+        if usage.rate(event_id, bool(vote)):
+            saved[event_id] = vote
+    if vote == 0:
+        with st.form(f"why-{event_id}", border=True):
+            reason = st.selectbox("What was wrong?", usage.REASONS)
+            comment = st.text_input("Anything else? (optional)", max_chars=usage.MAX_COMMENT)
+            if st.form_submit_button("Send feedback") and usage.rate(event_id, False, reason, comment):
+                st.success("Thanks, your feedback was saved.")
+    elif vote == 1:
+        st.caption("Thanks, saved.")
+
+
+def ask_page() -> None:
+    header()
+    with st.form("ask", clear_on_submit=True, border=True):
+        left, right = st.columns([6, 1], vertical_alignment="bottom")
+        hint = ("Ask a follow-up, e.g. Now only outlet stores" if st.session_state.get("thread")
+                else "e.g. Sell-through by brand in August 2026")
+        left.text_input("Ask your AI analyst", key="question", placeholder=hint, max_chars=agent.MAX_QUESTION)
+        if right.form_submit_button("Ask →", type="primary", width="stretch"):
+            st.session_state.pending = st.session_state.question
+
+    question = st.session_state.pop("pending", None)
+    if question and question.strip():
+        run_question(question)
+
+    answer = st.session_state.get("answer")
+    if answer:
+        earlier_turns(answer)
+        st.html(f'<div class="asked">{html.escape(answer.question)}</div>')
+        if answer.understood:
+            st.html(f'<div class="understood">Understood as: {html.escape(answer.understood)}</div>')
+        show_answer(answer)
+        if st.session_state.get("event_id"):
+            feedback(st.session_state.event_id)
+        st.button("New conversation", on_click=reset, key="new-conversation")
+        st.markdown("#### Start a new question")
+    else:
+        st.markdown("#### Not sure where to start? Pick one")
+    columns = st.columns(3)
+    for i, (icon, topic, text) in enumerate(EXAMPLES):
+        columns[i % 3].button(f"{icon} **{topic}**  \n{text}", key=f"example-{i}", on_click=pick, args=(text,), width="stretch")
+
+
+st.session_state.setdefault("session", uuid.uuid4().hex)
+pages = [st.Page(ask_page, title="Ask", icon="💬", default=True)]
+if os.environ.get("SEQUELAGENT_HIDE_ADOPTION", "").strip() not in ("1", "true", "yes"):
+    pages.append(st.Page(adoption_view.render, title="Adoption", icon="📈", url_path="adoption"))
+page = st.navigation(pages)
+sidebar()
+page.run()

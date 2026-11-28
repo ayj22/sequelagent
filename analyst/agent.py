@@ -1,4 +1,4 @@
-"""question -> SQL -> safety check -> run -> (repair on error) -> answer"""
+"""question (and any earlier turns) -> SQL -> safety check -> run -> (repair on error) -> answer"""
 from __future__ import annotations
 
 import re
@@ -9,7 +9,20 @@ from analyst import guardrails, present, semantic, warehouse
 from analyst.config import MAX_REPAIRS
 
 SQL_BLOCK = re.compile(r"```(?:sql)?\s*(.*?)```", re.S | re.I)
+UNDERSTOOD = re.compile(r"--[ \t]*Understood as:[ \t]*([^\n]+)", re.I)
 MAX_QUESTION = 500
+MAX_HISTORY = 4          # earlier turns sent with a follow-up
+MAX_HISTORY_SQL = 4000
+FOLLOW_UP = ("(This may follow up on the questions above. If it does, keep their filters, period and measures unless this "
+             "question changes them; if it is a new topic, answer it on its own. Start the SQL with one comment line: "
+             "-- Understood as: <the complete question in one sentence>)")
+
+
+@dataclass(frozen=True)
+class Turn:
+    """An earlier question and the query that answered it. Result rows are never sent back to the model."""
+    question: str
+    sql: str
 
 
 @dataclass
@@ -25,6 +38,8 @@ class Answer:
     seconds: float = 0.0
     input_tokens: int = 0
     output_tokens: int = 0
+    follow_up: bool = False
+    understood: str = ""             # for a follow-up: the full question the model says it answered
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -35,15 +50,28 @@ def extract_sql(text: str) -> str:
     return (found.group(1) if found else text).strip().rstrip(";")
 
 
-def ask(question: str, model, db_path=None, max_repairs: int = MAX_REPAIRS, on_step=lambda step: None) -> Answer:
-    """`on_step` is told what is happening ("writing", "checking", "running", "repairing") so a screen can show progress."""
+def conversation(history, question: str) -> list[dict]:
+    """The messages for the model: the instructions, up to MAX_HISTORY earlier turns, then the new question."""
+    messages = [{"role": "system", "content": semantic.system_prompt()}]
+    for turn in history:
+        messages += [{"role": "user", "content": turn.question[:MAX_QUESTION]},
+                     {"role": "assistant", "content": f"```sql\n{turn.sql[:MAX_HISTORY_SQL]}\n```"}]
+    messages.append({"role": "user", "content": f"{question}\n\n{FOLLOW_UP}" if history else question})
+    return messages
+
+
+def ask(question: str, model, db_path=None, max_repairs: int = MAX_REPAIRS, on_step=lambda step: None,
+        history: list[Turn] | tuple = ()) -> Answer:
+    """`on_step` is told what is happening ("writing", "checking", "running", "repairing") so a screen can show progress.
+    `history` holds earlier answered turns, oldest first; with it, the question is treated as a possible follow-up."""
     question = " ".join((question or "").split())
-    answer = Answer(question=question, status="failed")
+    history = list(history)[-MAX_HISTORY:]
+    answer = Answer(question=question, status="failed", follow_up=bool(history))
     if not question or len(question) > MAX_QUESTION:
         answer.message = f"Ask a question of 1 to {MAX_QUESTION} characters."
         return answer
     started = time.monotonic()
-    messages = [{"role": "system", "content": semantic.system_prompt()}, {"role": "user", "content": question}]
+    messages = conversation(history, question)
     for attempt in range(1, max_repairs + 2):
         on_step("writing" if attempt == 1 else "repairing")
         reply = model.complete(messages)
@@ -55,6 +83,9 @@ def ask(question: str, model, db_path=None, max_repairs: int = MAX_REPAIRS, on_s
             answer.message = reply.text.split(":", 1)[-1].strip() or "The data cannot answer this."
             break
         answer.sql = extract_sql(reply.text)
+        if history:
+            found = UNDERSTOOD.search(answer.sql)
+            answer.understood = found.group(1).strip()[:300] if found else ""
         try:
             on_step("checking")
             safe_sql = guardrails.check(answer.sql)

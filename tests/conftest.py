@@ -34,6 +34,16 @@ def db(tmp_path_factory):
     return serving
 
 
+@pytest.fixture(autouse=True)
+def usage_log(tmp_path, monkeypatch):
+    """No test writes to the real usage log."""
+    path = tmp_path / "usage.db"
+    monkeypatch.setenv("SEQUELAGENT_USAGE_DB", str(path))
+    for name in ("SEQUELAGENT_USAGE_LOG", "SEQUELAGENT_PRICE_IN", "SEQUELAGENT_PRICE_OUT", "SEQUELAGENT_HIDE_ADOPTION"):
+        monkeypatch.delenv(name, raising=False)
+    return path
+
+
 class FakeModel:
     model = "fake"
 

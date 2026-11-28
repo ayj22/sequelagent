@@ -1,12 +1,14 @@
-"""HTTP API: POST /ask {"question": "..."}"""
+"""HTTP API: POST /ask {"question": "...", "history": [...]} and POST /feedback {"event_id": "...", "helpful": true}"""
 import hmac
 import os
+import uuid
 from functools import lru_cache
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from analyst import agent, semantic
+from analyst import agent, semantic, usage
 from analyst.config import DB_PATH, load_env, model_name
 from analyst.limits import RateLimit
 from analyst.llm import ModelError, OpenAIModel
@@ -15,8 +17,22 @@ app = FastAPI(title="SequelAgent: Governed AI Analyst Agent for Footwear Retail 
               description="Ask a business question in plain English; get checked, read-only SQL and the answer.")
 
 
+class PriorTurn(BaseModel):
+    question: str = Field(min_length=1, max_length=agent.MAX_QUESTION)
+    sql: str = Field(min_length=1, max_length=agent.MAX_HISTORY_SQL)
+
+
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=agent.MAX_QUESTION)
+    history: list[PriorTurn] = Field(default_factory=list, max_length=agent.MAX_HISTORY)   # earlier turns, oldest first
+    session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")             # groups a conversation in the log
+
+
+class Feedback(BaseModel):
+    event_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    helpful: bool
+    reason: Literal[tuple(usage.REASONS)] | None = None
+    comment: str = Field(default="", max_length=usage.MAX_COMMENT)
 
 
 @lru_cache(maxsize=1)
@@ -53,8 +69,18 @@ def metrics():
 @app.post("/ask", dependencies=[Depends(guard)])
 def ask(body: Question, model=Depends(get_model)):
     try:
-        return agent.ask(body.question, model).to_dict()
+        answer = agent.ask(body.question, model, history=[agent.Turn(t.question, t.sql) for t in body.history])
     except ModelError as exc:
         raise HTTPException(502, str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(503, str(exc)) from exc
+    event_id = usage.record(answer, body.session or uuid.uuid4().hex, "api", model.model)
+    return answer.to_dict() | {"event_id": event_id}
+
+
+@app.post("/feedback", dependencies=[Depends(guard)])
+def feedback(body: Feedback):
+    load_env()
+    if not usage.rate(body.event_id, body.helpful, body.reason, body.comment):
+        raise HTTPException(404, "No such question in the usage log")
+    return {"saved": True}

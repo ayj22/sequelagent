@@ -1,7 +1,7 @@
 """python -m analyst.cli "What was net revenue by region last quarter?" """
 import sys
 
-from analyst import agent
+from analyst import agent, usage
 from analyst.config import load_env, model_name
 from analyst.llm import ModelError, OpenAIModel
 
@@ -11,9 +11,11 @@ def main() -> None:
     if len(sys.argv) < 2:
         sys.exit('usage: python -m analyst.cli "your question"')
     try:
-        a = agent.ask(" ".join(sys.argv[1:]), OpenAIModel(model_name()))
+        model = OpenAIModel(model_name())
+        a = agent.ask(" ".join(sys.argv[1:]), model)
     except (ModelError, FileNotFoundError) as exc:
         sys.exit(str(exc))
+    usage.record(a, "cli", "cli", model.model)
     print(f"[{a.status}] {a.message}")
     if a.sql:
         print("\n" + a.sql + "\n")

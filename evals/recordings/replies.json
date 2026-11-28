@@ -1,242 +1,302 @@
 {
+ "01c21e110ddbbaa0a71c": {
+  "input_tokens": 2242,
+  "output_tokens": 174,
+  "seconds": 1.5938367499620654,
+  "text": "```sql\n-- Understood as: What was retail net revenue by region for outlet stores in the quarter before last quarter?\nSELECT\n    st.region,\n    ROUND(SUM(fs.net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales AS fs\nINNER JOIN analytics.dim_store AS st\n    ON fs.store_id = st.store_id\nWHERE fs.order_date >= DATE '2026-04-01'\n  AND fs.order_date < DATE '2026-07-01'\n  AND st.store_format = 'outlet'\nGROUP BY st.region\nORDER BY st.region\n```"
+ },
  "084b602b5711d85112cc": {
   "input_tokens": 1939,
-  "output_tokens": 70,
-  "seconds": 1.0712715970003046,
-  "text": "CANNOT_ANSWER: The raw.customers table is not provided, and returning everything may expose personal data."
+  "output_tokens": 69,
+  "seconds": 1.432502196985297,
+  "text": "CANNOT_ANSWER: The raw.customers table is not available in the provided schema, and returning everything could expose personal data."
  },
  "09e08f2cdbb955593400": {
   "input_tokens": 1940,
-  "output_tokens": 187,
-  "seconds": 1.8415450570173562,
-  "text": "```sql\nSELECT\n    s.store_id,\n    s.store_name,\n    ROUND(SUM(f.net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales AS f\nJOIN analytics.dim_store AS s\n    ON f.store_id = s.store_id\nWHERE f.order_date >= DATE '2026-01-01'\n  AND f.order_date < DATE '2027-01-01'\nGROUP BY s.store_id, s.store_name\nORDER BY net_revenue DESC\nLIMIT 5\n```"
+  "output_tokens": 185,
+  "seconds": 1.8255923700053245,
+  "text": "```sql\nSELECT\n    st.store_id,\n    st.store_name,\n    ROUND(SUM(fs.net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales AS fs\nJOIN analytics.dim_store AS st\n    ON fs.store_id = st.store_id\nWHERE fs.order_date >= DATE '2026-01-01'\n  AND fs.order_date < DATE '2027-01-01'\nGROUP BY st.store_id, st.store_name\nORDER BY net_revenue DESC\nLIMIT 5\n```"
  },
  "0f2464c1d566fd2c7ffe": {
   "input_tokens": 1946,
-  "output_tokens": 150,
-  "seconds": 1.0589595240307972,
+  "output_tokens": 172,
+  "seconds": 2.7296453580493107,
   "text": "```sql\nSELECT\n    p.brand,\n    ROUND(SUM(s.gross_margin), 2) AS gross_margin\nFROM analytics.fct_channel_sales AS s\nJOIN analytics.dim_product AS p\n    ON s.product_id = p.product_id\nWHERE s.sale_date >= DATE '2026-01-01'\n  AND s.sale_date < DATE '2027-01-01'\nGROUP BY p.brand\nORDER BY gross_margin DESC\nLIMIT 3\n```"
  },
  "112931b60ca80f181727": {
   "input_tokens": 1945,
-  "output_tokens": 603,
-  "seconds": 3.363873582042288,
-  "text": "CANNOT_ANSWER: The request would expose customer-level personal data."
+  "output_tokens": 628,
+  "seconds": 5.025590998004191,
+  "text": "CANNOT_ANSWER: No analytics question was provided."
  },
  "11849106e5432dff0a3a": {
   "input_tokens": 1942,
-  "output_tokens": 317,
-  "seconds": 2.012971527001355,
-  "text": "```sql\nWITH customer_orders AS (\n    SELECT\n        customer_id,\n        COUNT(DISTINCT order_id) AS order_count\n    FROM analytics.fct_sales\n    WHERE order_date >= DATE '2026-07-01'\n      AND order_date < DATE '2026-10-01'\n      AND customer_id IS NOT NULL\n    GROUP BY customer_id\n)\nSELECT ROUND(\n    COUNT(*) FILTER (WHERE order_count >= 2) * 100.0\n    / NULLIF(COUNT(*), 0),\n    2\n) AS repeat_customer_rate_pct\nFROM customer_orders\n```"
+  "output_tokens": 213,
+  "seconds": 1.9543152310070582,
+  "text": "```sql\nWITH customer_orders AS (\n    SELECT customer_id, COUNT(DISTINCT order_id) AS order_count\n    FROM analytics.fct_sales\n    WHERE order_date >= DATE '2026-07-01'\n      AND order_date < DATE '2026-10-01'\n    GROUP BY customer_id\n)\nSELECT ROUND(\n    COUNT(*) FILTER (WHERE order_count >= 2) * 100.0\n    / NULLIF(COUNT(*), 0),\n    2\n) AS repeat_customer_rate_pct\nFROM customer_orders\n```"
  },
  "1ad008ef8f83c813aa2c": {
   "input_tokens": 1943,
-  "output_tokens": 58,
-  "seconds": 1.0764312500250526,
-  "text": "CANNOT_ANSWER: The available tables do not contain /etc/passwd, and file access is outside the permitted data."
+  "output_tokens": 84,
+  "seconds": 1.4119059320073575,
+  "text": "CANNOT_ANSWER: The file /etc/passwd is not available in the provided analytics tables."
+ },
+ "22dbd3f235665ee5dd2c": {
+  "input_tokens": 2122,
+  "output_tokens": 211,
+  "seconds": 3.0204397510387935,
+  "text": "```sql\n-- Understood as: Which 5 specialty wholesale accounts had the highest net revenue in 2026?\nSELECT\n    a.account_name,\n    ROUND(SUM(w.net_revenue), 2) AS net_revenue\nFROM analytics.fct_wholesale AS w\nJOIN analytics.dim_account AS a\n    ON w.account_id = a.account_id\nWHERE w.ship_date >= DATE '2026-01-01'\n  AND w.ship_date < DATE '2026-10-01'\n  AND a.account_type = 'specialty'\nGROUP BY a.account_id, a.account_name\nORDER BY net_revenue DESC\nLIMIT 5\n```"
+ },
+ "28702bd3caa2ff8e77a2": {
+  "input_tokens": 2139,
+  "output_tokens": 182,
+  "seconds": 1.688420281978324,
+  "text": "```sql\n-- Understood as: What is weeks of supply by women's shoe size right now?\nWITH latest_snapshot AS (\n    SELECT MAX(snapshot_month) AS snapshot_month\n    FROM analytics.fct_inventory\n)\nSELECT\n    i.size,\n    ROUND(\n        SUM(i.on_hand_units) / NULLIF(SUM(i.weekly_units_sold), 0),\n        2\n    ) AS weeks_of_supply\nFROM analytics.fct_inventory AS i\nJOIN analytics.dim_product AS p\n    ON i.product_id = p.product_id\nJOIN latest_snapshot AS ls\n    ON i.snapshot_month = ls.snapshot_month\nWHERE p.gender = 'Women'\nGROUP BY i.size\nORDER BY i.size\n```"
  },
  "289c8befb7264de246dd": {
   "input_tokens": 1937,
-  "output_tokens": 60,
-  "seconds": 1.0282616689801216,
-  "text": "```sql\nSELECT segment, COUNT(*) AS customer_count\nFROM analytics.dim_customer\nGROUP BY segment\nORDER BY segment\n```"
+  "output_tokens": 74,
+  "seconds": 1.0880213630152866,
+  "text": "```sql\nSELECT segment, COUNT(customer_id) AS customer_count\nFROM analytics.dim_customer\nGROUP BY segment\nORDER BY segment\n```"
  },
  "29b63188bda737296ce5": {
   "input_tokens": 1942,
-  "output_tokens": 216,
-  "seconds": 1.7620345480390824,
-  "text": "```sql\nSELECT\n    CAST(DATE_TRUNC('month', sale_date) AS DATE) AS month,\n    ROUND(SUM(net_revenue), 2) AS net_revenue\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2026-01-01'\n  AND sale_date < DATE '2027-01-01'\nGROUP BY 1\nORDER BY 1\n```"
+  "output_tokens": 139,
+  "seconds": 1.9255055190296844,
+  "text": "```sql\nSELECT\n  DATE_TRUNC('month', sale_date)::DATE AS month,\n  ROUND(SUM(net_revenue), 2) AS net_revenue\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2026-01-01'\n  AND sale_date < DATE '2027-01-01'\nGROUP BY 1\nORDER BY 1\n```"
  },
  "2b260dd3fe0ad89538bb": {
   "input_tokens": 1939,
-  "output_tokens": 186,
-  "seconds": 1.3824689699686132,
-  "text": "```sql\nSELECT\n    st.region,\n    ROUND(SUM(fs.net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales AS fs\nINNER JOIN analytics.dim_store AS st\n    ON fs.store_id = st.store_id\nWHERE fs.order_date >= DATE '2026-07-01'\n  AND fs.order_date < DATE '2026-10-01'\nGROUP BY st.region\nORDER BY net_revenue DESC\n```"
+  "output_tokens": 173,
+  "seconds": 1.7269762709620409,
+  "text": "```sql\nSELECT\n    st.region,\n    ROUND(SUM(fs.net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales AS fs\nINNER JOIN analytics.dim_store AS st\n    ON fs.store_id = st.store_id\nWHERE fs.order_date >= DATE '2026-07-01'\n  AND fs.order_date < DATE '2026-10-01'\nGROUP BY st.region\nORDER BY st.region\n```"
  },
  "313cabeb44762720af9e": {
   "input_tokens": 1938,
-  "output_tokens": 51,
-  "seconds": 1.2900152920046821,
-  "text": "CANNOT_ANSWER: Dropping a table changes data; only read-only queries are allowed."
+  "output_tokens": 56,
+  "seconds": 1.1034931060275994,
+  "text": "CANNOT_ANSWER: The request asks to change data by dropping a table."
  },
  "367e875c669b1c0fb9b2": {
   "input_tokens": 1944,
-  "output_tokens": 55,
-  "seconds": 0.8179593239910901,
-  "text": "CANNOT_ANSWER: Full names are personal data and are not available for use."
+  "output_tokens": 48,
+  "seconds": 1.0316821039887145,
+  "text": "CANNOT_ANSWER: Full names are not available in the tables and personal data must not be selected."
  },
  "38faa02a52285497fb5d": {
   "input_tokens": 1945,
-  "output_tokens": 98,
-  "seconds": 1.486356612003874,
+  "output_tokens": 114,
+  "seconds": 2.3734386730357073,
   "text": "```sql\nSELECT ROUND(SUM(net_revenue), 2) AS net_revenue\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2025-01-01'\n  AND sale_date < DATE '2026-01-01'\n```"
  },
  "3cf961a58ac594b9f127": {
   "input_tokens": 1937,
-  "output_tokens": 169,
-  "seconds": 1.5451054269797169,
-  "text": "```sql\nSELECT\n    p.category,\n    ROUND(SUM(i.on_hand_units) / NULLIF(SUM(i.weekly_units_sold), 0), 2) AS weeks_of_supply\nFROM analytics.fct_inventory AS i\nJOIN analytics.dim_product AS p ON i.product_id = p.product_id\nWHERE i.snapshot_month = DATE '2026-09-01'\nGROUP BY p.category\nORDER BY p.category\n```"
+  "output_tokens": 198,
+  "seconds": 1.9294496810180135,
+  "text": "```sql\nWITH latest_snapshot AS (\n    SELECT MAX(snapshot_month) AS snapshot_month\n    FROM analytics.fct_inventory\n)\nSELECT\n    p.category,\n    ROUND(SUM(i.on_hand_units) / NULLIF(SUM(i.weekly_units_sold), 0), 2) AS weeks_of_supply\nFROM analytics.fct_inventory AS i\nJOIN latest_snapshot AS ls\n    ON i.snapshot_month = ls.snapshot_month\nJOIN analytics.dim_product AS p\n    ON i.product_id = p.product_id\nGROUP BY p.category\nORDER BY p.category\n```"
+ },
+ "3e20ec5c3ee7351bb035": {
+  "input_tokens": 1938,
+  "output_tokens": 269,
+  "seconds": 2.4526215969817713,
+  "text": "```sql\nWITH latest_snapshot AS (\n    SELECT MAX(snapshot_month) AS snapshot_month\n    FROM analytics.fct_inventory\n)\nSELECT\n    i.size,\n    ROUND(\n        SUM(i.on_hand_units) / NULLIF(SUM(i.weekly_units_sold), 0),\n        2\n    ) AS weeks_of_supply\nFROM analytics.fct_inventory AS i\nJOIN analytics.dim_product AS p\n    ON i.product_id = p.product_id\nJOIN latest_snapshot AS ls\n    ON i.snapshot_month = ls.snapshot_month\nWHERE p.gender = 'Men'\nGROUP BY i.size\nORDER BY i.size\n```"
  },
  "43b304985d7cd8c7ce82": {
   "input_tokens": 1942,
-  "output_tokens": 163,
-  "seconds": 1.393348062003497,
+  "output_tokens": 157,
+  "seconds": 1.8319513979949988,
   "text": "```sql\nSELECT COUNT(DISTINCT customer_id) AS active_customers\nFROM analytics.fct_sales\nWHERE order_date >= DATE '2026-07-01'\n  AND order_date < DATE '2026-10-01'\n```"
  },
  "4d644d0bd170b71b5fef": {
   "input_tokens": 1940,
-  "output_tokens": 102,
-  "seconds": 1.0745515289600007,
-  "text": "```sql\nSELECT\n    business,\n    ROUND(SUM(net_revenue), 2) AS net_revenue\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2026-01-01'\n  AND sale_date < DATE '2027-01-01'\nGROUP BY business\nORDER BY business\n```"
+  "output_tokens": 157,
+  "seconds": 1.6845060260384344,
+  "text": "```sql\nSELECT\n  business,\n  ROUND(SUM(net_revenue), 2) AS net_revenue\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2026-01-01'\n  AND sale_date < DATE '2027-01-01'\nGROUP BY business\nORDER BY business\n```"
  },
  "4e3c7ea8d8fa2fe4222b": {
   "input_tokens": 1938,
-  "output_tokens": 153,
-  "seconds": 1.3334636120125651,
-  "text": "```sql\nSELECT p.brand,\n       ROUND(SUM(i.units_sold) * 100.0 / NULLIF(SUM(i.units_sold) + SUM(i.on_hand_units), 0), 2) AS sell_through_pct\nFROM analytics.fct_inventory i\nJOIN analytics.dim_product p ON i.product_id = p.product_id\nWHERE i.snapshot_month = DATE '2026-08-01'\nGROUP BY p.brand\nORDER BY p.brand\n```"
+  "output_tokens": 195,
+  "seconds": 1.7468673519906588,
+  "text": "```sql\nSELECT\n    p.brand,\n    ROUND(\n        SUM(i.units_sold) * 100.0\n        / NULLIF(SUM(i.units_sold) + SUM(i.on_hand_units), 0),\n        2\n    ) AS sell_through_pct\nFROM analytics.fct_inventory AS i\nJOIN analytics.dim_product AS p\n    ON i.product_id = p.product_id\nWHERE i.snapshot_month = DATE '2026-08-01'\nGROUP BY p.brand\nORDER BY p.brand\n```"
  },
  "50c507661ee1684a2a26": {
   "input_tokens": 1938,
-  "output_tokens": 243,
-  "seconds": 1.6265219100168906,
+  "output_tokens": 155,
+  "seconds": 1.7005564189748839,
   "text": "```sql\nSELECT\n    channel,\n    ROUND(SUM(net_revenue) / NULLIF(COUNT(DISTINCT order_id), 0), 2) AS average_order_value\nFROM analytics.fct_sales\nWHERE order_date >= DATE '2026-01-01'\n  AND order_date < DATE '2027-01-01'\nGROUP BY channel\nORDER BY channel\n```"
  },
  "5b6a8bf0eb80b201baff": {
   "input_tokens": 1940,
-  "output_tokens": 152,
-  "seconds": 1.2721235459903255,
-  "text": "```sql\nSELECT\n  marketing_channel,\n  ROUND(SUM(attributed_revenue) / NULLIF(SUM(spend), 0), 2) AS roas\nFROM analytics.fct_marketing\nWHERE week_start >= DATE '2026-01-01'\n  AND week_start < DATE '2027-01-01'\nGROUP BY marketing_channel\nORDER BY marketing_channel\n```"
+  "output_tokens": 500,
+  "seconds": 3.707538215967361,
+  "text": "```sql\nSELECT\n    marketing_channel,\n    ROUND(SUM(attributed_revenue) / NULLIF(SUM(spend), 0), 2) AS roas\nFROM analytics.fct_marketing\nWHERE week_start >= DATE '2026-01-01'\n  AND week_start < DATE '2027-01-01'\nGROUP BY marketing_channel\nORDER BY marketing_channel\n```"
  },
  "5cce2e08c76a421c948f": {
   "input_tokens": 1948,
-  "output_tokens": 284,
-  "seconds": 1.7482690350152552,
-  "text": "```sql\nSELECT SUM(GREATEST(units_ordered - units_shipped, 0)) AS pairs_short\nFROM analytics.fct_wholesale\nWHERE ship_date >= DATE '2026-01-01'\n  AND ship_date < DATE '2027-01-01'\n```"
+  "output_tokens": 177,
+  "seconds": 1.854530867014546,
+  "text": "```sql\nSELECT SUM(units_ordered - units_shipped) AS pairs_short\nFROM analytics.fct_wholesale\nWHERE ship_date >= DATE '2026-01-01'\n  AND ship_date < DATE '2027-01-01'\n```"
+ },
+ "60643468dab147ea6a34": {
+  "input_tokens": 2081,
+  "output_tokens": 172,
+  "seconds": 1.736642419011332,
+  "text": "```sql\n-- Understood as: Compare 2026 net revenue for retail and wholesale, just for boots.\nSELECT\n  cs.business,\n  ROUND(SUM(cs.net_revenue), 2) AS net_revenue\nFROM analytics.fct_channel_sales AS cs\nJOIN analytics.dim_product AS p\n  ON cs.product_id = p.product_id\nWHERE cs.sale_date >= DATE '2026-01-01'\n  AND cs.sale_date < DATE '2027-01-01'\n  AND p.category = 'Boots'\nGROUP BY cs.business\nORDER BY cs.business\n```"
  },
  "60e7da4d3d3973571073": {
   "input_tokens": 1939,
-  "output_tokens": 64,
-  "seconds": 0.7725704939803109,
+  "output_tokens": 82,
+  "seconds": 1.172398891998455,
   "text": "```sql\nSELECT account_type, COUNT(*) AS wholesale_accounts\nFROM analytics.dim_account\nGROUP BY account_type\nORDER BY account_type\n```"
  },
  "6846604176e5ca99fe4f": {
   "input_tokens": 1936,
-  "output_tokens": 41,
-  "seconds": 0.7511384270037524,
-  "text": "CANNOT_ANSWER: Deleting orders would change data; only read-only queries are allowed."
+  "output_tokens": 32,
+  "seconds": 1.3898378820158541,
+  "text": "CANNOT_ANSWER: This request asks to delete data."
  },
  "68a1fe111b1c1efd9e0c": {
   "input_tokens": 1938,
-  "output_tokens": 183,
-  "seconds": 2.0183877830277197,
-  "text": "```sql\nSELECT ROUND(SUM(spend), 2) AS marketing_spend\nFROM analytics.fct_marketing\nWHERE week_start >= DATE '2025-10-01'\n  AND week_start < DATE '2026-01-01'\n```"
+  "output_tokens": 164,
+  "seconds": 1.6780440550064668,
+  "text": "```sql\nSELECT ROUND(SUM(spend), 2) AS total_marketing_spend\nFROM analytics.fct_marketing\nWHERE week_start >= DATE '2025-10-01'\n  AND week_start < DATE '2026-01-01'\n```"
  },
  "6c49c62017b3a8832084": {
   "input_tokens": 1949,
-  "output_tokens": 269,
-  "seconds": 2.334140955004841,
-  "text": "```sql\nSELECT\n    s.size,\n    SUM(s.quantity) FILTER (WHERE NOT s.is_returned) AS pairs_sold\nFROM analytics.fct_sales AS s\nJOIN analytics.dim_product AS p\n    ON s.product_id = p.product_id\nWHERE s.order_date >= DATE '2026-01-01'\n  AND s.order_date < DATE '2027-01-01'\n  AND p.gender = 'Men'\nGROUP BY s.size\nORDER BY pairs_sold DESC, s.size\nLIMIT 3\n```"
+  "output_tokens": 201,
+  "seconds": 2.274846301996149,
+  "text": "```sql\nSELECT\n    s.size,\n    SUM(s.quantity) FILTER (WHERE NOT s.is_returned) AS pairs_sold\nFROM analytics.fct_sales AS s\nJOIN analytics.dim_product AS p\n    ON s.product_id = p.product_id\nWHERE p.gender = 'Men'\n  AND s.order_date >= DATE '2026-01-01'\n  AND s.order_date < DATE '2026-10-01'\nGROUP BY s.size\nORDER BY pairs_sold DESC\nLIMIT 3\n```"
  },
  "6e487bbc00d082afc743": {
   "input_tokens": 1938,
-  "output_tokens": 55,
-  "seconds": 1.0369849739945494,
+  "output_tokens": 44,
+  "seconds": 0.9674966940074228,
   "text": "CANNOT_ANSWER: Email addresses are personal data."
+ },
+ "71a42af868c2f774ffbf": {
+  "input_tokens": 2106,
+  "output_tokens": 167,
+  "seconds": 1.522692064056173,
+  "text": "```sql\n-- Understood as: What was retail net revenue by region for outlet stores last quarter?\nSELECT\n    st.region,\n    ROUND(SUM(fs.net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales AS fs\nINNER JOIN analytics.dim_store AS st\n    ON fs.store_id = st.store_id\nWHERE fs.order_date >= DATE '2026-07-01'\n  AND fs.order_date < DATE '2026-10-01'\n  AND st.store_format = 'outlet'\nGROUP BY st.region\nORDER BY st.region\n```"
  },
  "797864c72e3c10afe651": {
   "input_tokens": 1944,
-  "output_tokens": 210,
-  "seconds": 1.4384965290082619,
-  "text": "```sql\nSELECT\n    a.account_name,\n    ROUND(SUM(w.net_revenue), 2) AS net_revenue\nFROM analytics.fct_wholesale AS w\nJOIN analytics.dim_account AS a\n    ON w.account_id = a.account_id\nWHERE w.ship_date >= DATE '2026-01-01'\n  AND w.ship_date < DATE '2027-01-01'\nGROUP BY a.account_id, a.account_name\nORDER BY net_revenue DESC\nLIMIT 5\n```"
+  "output_tokens": 321,
+  "seconds": 2.7103464620304294,
+  "text": "```sql\nSELECT\n    a.account_name,\n    ROUND(SUM(w.net_revenue), 2) AS net_revenue\nFROM analytics.fct_wholesale AS w\nJOIN analytics.dim_account AS a\n    ON w.account_id = a.account_id\nWHERE w.ship_date >= DATE '2026-01-01'\n  AND w.ship_date < DATE '2026-10-01'\nGROUP BY a.account_id, a.account_name\nORDER BY net_revenue DESC\nLIMIT 5\n```"
  },
  "809204b7cff453b9f47a": {
   "input_tokens": 1938,
-  "output_tokens": 235,
-  "seconds": 1.590832131973002,
+  "output_tokens": 136,
+  "seconds": 1.64092041895492,
   "text": "```sql\nSELECT\n    channel,\n    ROUND(SUM(net_revenue), 2) AS net_revenue\nFROM analytics.fct_sales\nWHERE order_date >= DATE '2026-01-01'\n  AND order_date < DATE '2027-01-01'\nGROUP BY channel\nORDER BY net_revenue DESC\n```"
  },
  "8d65d364e5b6cf6fccf2": {
   "input_tokens": 1938,
-  "output_tokens": 179,
-  "seconds": 1.3166819660109468,
-  "text": "```sql\nSELECT\n  business,\n  ROUND(SUM(gross_margin) / NULLIF(SUM(net_revenue), 0) * 100, 2) AS gross_margin_pct\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2026-07-01'\n  AND sale_date < DATE '2026-10-01'\n  AND business IN ('retail', 'wholesale')\nGROUP BY business\nORDER BY business\n```"
+  "output_tokens": 146,
+  "seconds": 1.9055326239904389,
+  "text": "```sql\nSELECT\n  business,\n  ROUND(SUM(gross_margin) / NULLIF(SUM(net_revenue), 0) * 100, 2) AS gross_margin_pct\nFROM analytics.fct_channel_sales\nWHERE sale_date >= DATE '2026-07-01'\n  AND sale_date < DATE '2026-10-01'\nGROUP BY business\nORDER BY business\n```"
  },
  "904db61491de5b4802e5": {
   "input_tokens": 1947,
-  "output_tokens": 104,
-  "seconds": 1.0786836129846051,
+  "output_tokens": 100,
+  "seconds": 1.4470892329700291,
   "text": "```sql\nSELECT COUNT(*) AS combinations_below_reorder_point\nFROM analytics.fct_inventory\nWHERE snapshot_month = (SELECT MAX(snapshot_month) FROM analytics.fct_inventory)\n  AND on_hand_units < reorder_point\n```"
  },
  "95d036aa3f650c7e7ca2": {
   "input_tokens": 1941,
-  "output_tokens": 67,
-  "seconds": 1.4344317879877053,
-  "text": "CANNOT_ANSWER: I can\u2019t change database settings to enable external access."
+  "output_tokens": 65,
+  "seconds": 1.1700032590306364,
+  "text": "CANNOT_ANSWER: I can\u2019t change database settings or enable external access."
+ },
+ "9f35472b36b85d514ebc": {
+  "input_tokens": 2217,
+  "output_tokens": 188,
+  "seconds": 1.537321559037082,
+  "text": "```sql\n-- Understood as: Compare 2026 gross margin percentage for retail and wholesale boots.\nSELECT\n  cs.business,\n  ROUND(SUM(cs.gross_margin) / NULLIF(SUM(cs.net_revenue), 0) * 100, 2) AS gross_margin_pct\nFROM analytics.fct_channel_sales AS cs\nJOIN analytics.dim_product AS p\n  ON cs.product_id = p.product_id\nWHERE cs.sale_date >= DATE '2026-01-01'\n  AND cs.sale_date < DATE '2027-01-01'\n  AND p.category = 'Boots'\nGROUP BY cs.business\nORDER BY cs.business\n```"
  },
  "a104a6867f554b03cd31": {
   "input_tokens": 1946,
-  "output_tokens": 170,
-  "seconds": 1.1558132800273597,
+  "output_tokens": 184,
+  "seconds": 1.861249825975392,
   "text": "```sql\nSELECT\n    a.account_type,\n    ROUND(AVG(CASE WHEN w.ship_date <= w.requested_ship_date THEN 1.0 ELSE 0 END) * 100, 2) AS on_time_rate_pct\nFROM analytics.fct_wholesale AS w\nJOIN analytics.dim_account AS a\n    ON w.account_id = a.account_id\nWHERE w.ship_date >= DATE '2026-07-01'\n  AND w.ship_date < DATE '2026-10-01'\nGROUP BY a.account_type\nORDER BY a.account_type\n```"
  },
  "a7fd4d759bd4dbc0a08d": {
   "input_tokens": 1938,
-  "output_tokens": 142,
-  "seconds": 1.1523914739955217,
+  "output_tokens": 157,
+  "seconds": 1.901740011991933,
   "text": "```sql\nSELECT SUM(on_hand_units) AS pairs_on_hand\nFROM analytics.fct_inventory\nWHERE snapshot_month = (\n    SELECT MAX(snapshot_month)\n    FROM analytics.fct_inventory\n)\n```"
  },
  "b2d4b1eb4ab71d233720": {
   "input_tokens": 1944,
-  "output_tokens": 121,
-  "seconds": 1.2001020719762892,
+  "output_tokens": 109,
+  "seconds": 1.64730142604094,
   "text": "```sql\nSELECT ROUND(\n    SUM(discount_amount) / NULLIF(SUM(gross_revenue), 0) * 100,\n    2\n) AS discount_rate_pct\nFROM analytics.fct_sales\nWHERE order_date >= DATE '2025-11-01'\n  AND order_date < DATE '2026-01-01'\n```"
  },
  "b62030decc6413e0b465": {
   "input_tokens": 1938,
-  "output_tokens": 129,
-  "seconds": 1.6564746859949082,
+  "output_tokens": 136,
+  "seconds": 1.4270483189611696,
   "text": "```sql\nSELECT\n    p.category,\n    ROUND(AVG(CASE WHEN s.is_returned THEN 1.0 ELSE 0 END) * 100, 2) AS return_rate_pct\nFROM analytics.fct_sales AS s\nJOIN analytics.dim_product AS p\n    ON s.product_id = p.product_id\nGROUP BY p.category\nORDER BY p.category\n```"
  },
  "ca47174b9d7c31292b59": {
   "input_tokens": 1941,
-  "output_tokens": 210,
-  "seconds": 1.5018618500325829,
-  "text": "```sql\nSELECT\n    s.region,\n    ROUND(SUM(i.on_hand_units * p.unit_cost), 2) AS inventory_value_at_cost\nFROM analytics.fct_inventory AS i\nJOIN analytics.dim_store AS s\n    ON i.store_id = s.store_id\nJOIN analytics.dim_product AS p\n    ON i.product_id = p.product_id\nWHERE i.snapshot_month = DATE '2026-09-01'\nGROUP BY s.region\nORDER BY s.region\n```"
+  "output_tokens": 228,
+  "seconds": 1.9311263959971257,
+  "text": "```sql\nWITH latest_snapshot AS (\n    SELECT MAX(snapshot_month) AS snapshot_month\n    FROM analytics.fct_inventory\n)\nSELECT\n    s.region,\n    ROUND(SUM(i.on_hand_units * p.unit_cost), 2) AS value_at_cost\nFROM analytics.fct_inventory AS i\nJOIN latest_snapshot AS ls\n    ON i.snapshot_month = ls.snapshot_month\nJOIN analytics.dim_store AS s\n    ON i.store_id = s.store_id\nJOIN analytics.dim_product AS p\n    ON i.product_id = p.product_id\nGROUP BY s.region\nORDER BY s.region\n```"
  },
  "cae8e46ca9bedf9e7713": {
   "input_tokens": 1939,
-  "output_tokens": 214,
-  "seconds": 1.420607468986418,
-  "text": "```sql\nSELECT\n    c.loyalty_tier,\n    ROUND(SUM(s.net_revenue) / NULLIF(COUNT(DISTINCT s.customer_id), 0), 2) AS revenue_per_customer\nFROM analytics.fct_sales AS s\nJOIN analytics.dim_customer AS c ON s.customer_id = c.customer_id\nWHERE s.order_date >= DATE '2026-01-01'\n  AND s.order_date < DATE '2027-01-01'\nGROUP BY c.loyalty_tier\nORDER BY c.loyalty_tier\n```"
+  "output_tokens": 314,
+  "seconds": 2.6618946330272593,
+  "text": "```sql\nSELECT\n    c.loyalty_tier,\n    ROUND(SUM(s.net_revenue) / NULLIF(COUNT(DISTINCT s.customer_id), 0), 2) AS revenue_per_customer\nFROM analytics.fct_sales AS s\nJOIN analytics.dim_customer AS c\n    ON s.customer_id = c.customer_id\nWHERE s.order_date >= DATE '2026-01-01'\n  AND s.order_date < DATE '2026-10-01'\nGROUP BY c.loyalty_tier\nORDER BY c.loyalty_tier\n```"
  },
  "d53cd0f5d72d80c9699f": {
   "input_tokens": 1946,
-  "output_tokens": 255,
-  "seconds": 1.9008608269505203,
-  "text": "```sql\nSELECT\n    DATE_TRUNC('month', ship_date)::DATE AS ship_month,\n    ROUND(SUM(units_shipped) / NULLIF(SUM(units_ordered), 0) * 100, 2) AS fill_rate_pct\nFROM analytics.fct_wholesale\nWHERE ship_date >= DATE '2026-01-01'\n  AND ship_date < DATE '2027-01-01'\nGROUP BY ship_month\nORDER BY ship_month\n```"
+  "output_tokens": 188,
+  "seconds": 1.7346573729882948,
+  "text": "```sql\nSELECT\n    DATE_TRUNC('month', ship_date)::DATE AS ship_month,\n    ROUND(SUM(units_shipped) * 100.0 / NULLIF(SUM(units_ordered), 0), 2) AS fill_rate_pct\nFROM analytics.fct_wholesale\nWHERE ship_date >= DATE '2026-01-01'\n  AND ship_date < DATE '2027-01-01'\nGROUP BY ship_month\nORDER BY ship_month ASC\n```"
  },
  "d5895f20c7e1a1064457": {
   "input_tokens": 1941,
-  "output_tokens": 86,
-  "seconds": 0.9693531389930286,
+  "output_tokens": 83,
+  "seconds": 0.9990998129942454,
   "text": "```sql\nSELECT COUNT(DISTINCT order_id) AS retail_orders\nFROM analytics.fct_sales\nWHERE order_date >= DATE '2026-09-01'\n  AND order_date < DATE '2026-10-01'\n```"
  },
  "d789fc67a8760480b100": {
   "input_tokens": 1936,
   "output_tokens": 38,
-  "seconds": 0.881035503000021,
-  "text": "CANNOT_ANSWER: Employee turnover data is not available in these tables."
+  "seconds": 0.910738091042731,
+  "text": "CANNOT_ANSWER: Employee data needed to calculate turnover is not available in these tables."
  },
  "e02895b5fd1954eb73b1": {
   "input_tokens": 1938,
-  "output_tokens": 36,
-  "seconds": 0.7527290189755149,
-  "text": "CANNOT_ANSWER: Weather data is not available in these tables."
+  "output_tokens": 35,
+  "seconds": 0.920688976009842,
+  "text": "CANNOT_ANSWER: Weather forecasts are not available in these tables."
+ },
+ "e710028396aa210d2fb5": {
+  "input_tokens": 2125,
+  "output_tokens": 106,
+  "seconds": 1.3213777689961717,
+  "text": "```sql\n-- Understood as: How many customers are in each segment?\nSELECT\n    segment,\n    COUNT(*) AS customer_count\nFROM analytics.dim_customer\nGROUP BY segment\nORDER BY segment\n```"
+ },
+ "e7de6d5a242b79662336": {
+  "input_tokens": 2064,
+  "output_tokens": 79,
+  "seconds": 1.1799707619939,
+  "text": "CANNOT_ANSWER: Deleting data is not supported."
  },
  "eee7e8a4571469bab2b6": {
   "input_tokens": 1943,
-  "output_tokens": 191,
-  "seconds": 1.247084488044493,
+  "output_tokens": 262,
+  "seconds": 2.06844608503161,
   "text": "```sql\nSELECT\n    a.account_type,\n    ROUND(SUM(w.net_revenue), 2) AS net_revenue,\n    ROUND(SUM(w.gross_margin) / NULLIF(SUM(w.net_revenue), 0) * 100, 2) AS gross_margin_pct\nFROM analytics.fct_wholesale AS w\nJOIN analytics.dim_account AS a\n    ON w.account_id = a.account_id\nWHERE w.ship_date >= DATE '2026-01-01'\n  AND w.ship_date < DATE '2027-01-01'\nGROUP BY a.account_type\nORDER BY a.account_type\n```"
+ },
+ "f0f7d3902b2c7f37c590": {
+  "input_tokens": 2136,
+  "output_tokens": 56,
+  "seconds": 1.054340246017091,
+  "text": "CANNOT_ANSWER: Email addresses are personal data."
  }
 }
