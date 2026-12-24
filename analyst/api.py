@@ -5,7 +5,7 @@ import uuid
 from functools import lru_cache
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from analyst import agent, semantic, usage
@@ -45,11 +45,14 @@ def get_model():
 
 
 limiter = RateLimit(calls=30, seconds=60)
+LOCAL_NAMES = {"localhost", "127.0.0.1", "::1"}
 
 
-def guard(authorization: str = Header(default="")) -> None:
-    """Optional shared token (set SEQUELAGENT_API_TOKEN) and a limit on how often the model can be called."""
+def guard(request: Request, authorization: str = Header(default="")) -> None:
+    """A shared token (set SEQUELAGENT_API_TOKEN) or else local requests only, and a limit on how often the model can be called."""
     token = os.environ.get("SEQUELAGENT_API_TOKEN", "")
+    if not token and request.url.hostname not in LOCAL_NAMES:
+        raise HTTPException(403, "Set SEQUELAGENT_API_TOKEN to use the API from another address")
     if token and not hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
         raise HTTPException(401, "Missing or wrong token")
     if not limiter.allow():

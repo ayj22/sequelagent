@@ -152,7 +152,7 @@ Around the model:
 - Text written by the model is shown as plain text, so it cannot place links or images on the screen.
 - CSV downloads neutralise spreadsheet formulas.
 - Provider error messages are never shown or logged, and the key is sent only over HTTPS.
-- The API accepts an optional shared token (`SEQUELAGENT_API_TOKEN`).
+- The API accepts a shared token (`SEQUELAGENT_API_TOKEN`). Without one it answers only local addresses.
 - CI scans the whole git history for secrets, audits dependencies for known vulnerabilities and runs a static code scan, on
   every push and weekly. Details: [SECURITY.md](SECURITY.md).
 

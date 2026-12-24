@@ -137,7 +137,7 @@ def test_api_logs_questions_and_takes_feedback(db, monkeypatch):
     monkeypatch.setattr(api, "load_env", lambda: None)
     api.app.dependency_overrides[api.get_model] = lambda: FakeModel("CANNOT_ANSWER: no")
     try:
-        client = TestClient(api.app)
+        client = TestClient(api.app, base_url="http://localhost")
         event_id = client.post("/ask", json={"question": "q", "session": "abc"}).json()["event_id"]
         assert usage.events()[0]["source"] == "api"
         assert client.post("/feedback", json={"event_id": event_id, "helpful": False, "reason": "Other"}).status_code == 200

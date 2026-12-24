@@ -128,7 +128,7 @@ def test_api(db, monkeypatch):
     monkeypatch.setattr(warehouse, "DB_PATH", db)
     api.app.dependency_overrides[api.get_model] = lambda: FakeModel(GOOD)
     try:
-        client = TestClient(api.app)
+        client = TestClient(api.app, base_url="http://localhost")
         body = client.post("/ask", json={"question": "Net revenue by channel"}).json()
         assert body["status"] == "answered" and body["sql"].startswith("SELECT")
         assert client.post("/ask", json={"question": ""}).status_code == 422

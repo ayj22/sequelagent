@@ -39,8 +39,19 @@ def test_api_without_a_key_says_so(monkeypatch):
     monkeypatch.setattr(api, "load_env", lambda: None)
     monkeypatch.setattr(api, "limiter", RateLimit(calls=5, seconds=60))
     api.get_model.cache_clear()
-    response = TestClient(api.app).post("/ask", json={"question": "q"})
+    response = TestClient(api.app, base_url="http://localhost").post("/ask", json={"question": "q"})
     assert response.status_code == 503 and "OPENAI_API_KEY" in response.json()["detail"]
+
+
+def test_api_without_a_token_answers_only_local_names(monkeypatch):
+    monkeypatch.delenv("SEQUELAGENT_API_TOKEN", raising=False)
+    monkeypatch.setattr(api, "limiter", RateLimit(calls=5, seconds=60))
+    api.app.dependency_overrides[api.get_model] = lambda: FakeModel("CANNOT_ANSWER: no")
+    try:
+        rebound = TestClient(api.app, base_url="http://attacker.example")
+        assert rebound.post("/ask", json={"question": "q"}).status_code == 403
+    finally:
+        api.app.dependency_overrides.clear()
 
 
 def test_rate_limit_window():
@@ -56,7 +67,7 @@ def test_api_token_and_limit(monkeypatch):
     monkeypatch.setattr(api, "limiter", RateLimit(calls=1, seconds=60))
     api.app.dependency_overrides[api.get_model] = lambda: FakeModel("CANNOT_ANSWER: no")
     try:
-        client = TestClient(api.app)
+        client = TestClient(api.app, base_url="http://localhost")
         assert client.post("/ask", json={"question": "q"}).status_code == 401
         assert client.post("/ask", json={"question": "q"}, headers={"Authorization": "Bearer nope"}).status_code == 401
         good = {"Authorization": "Bearer s3cret"}

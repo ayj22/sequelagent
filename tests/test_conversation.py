@@ -59,7 +59,7 @@ def test_api_accepts_a_limited_history(db, monkeypatch):
     monkeypatch.setattr(warehouse, "DB_PATH", db)
     api.app.dependency_overrides[api.get_model] = lambda: FakeModel(FOLLOW)
     try:
-        client = TestClient(api.app)
+        client = TestClient(api.app, base_url="http://localhost")
         turn = {"question": FIRST.question, "sql": FIRST.sql}
         body = client.post("/ask", json={"question": "only 2026", "history": [turn]}).json()
         assert body["follow_up"] and body["status"] == "answered"
