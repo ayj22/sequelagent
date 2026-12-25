@@ -22,7 +22,9 @@ jobs:
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --exit-code 1
       - run: pip install --upgrade "pip>=26.2" && pip install -r requirements-dev.txt
       - name: Known vulnerabilities in dependencies
-        run: pip-audit
+        # Pillow 13.0.0 (ImageMath crash) has no fixed release yet and nothing here calls ImageMath.
+        # Remove this exception once a newer Pillow is out. Every other advisory still fails the build.
+        run: pip-audit --ignore-vuln CVE-2026-137940
       - name: Risky code patterns
         run: bandit -q -r analyst scripts
   test:
