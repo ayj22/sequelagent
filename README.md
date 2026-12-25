@@ -1,8 +1,8 @@
-# 🛡️ SequelAgent: Governed AI Analyst Agent
+# 🛡️ Governed Analyst
 
 ### For footwear retail and wholesale
 
-**Ask a business question in plain English, follow up in your own words, and get checked answers. SequelAgent writes the SQL
+**Ask a business question in plain English, follow up in your own words, and get checked answers. Governed Analyst writes the SQL
 with the OpenAI API, makes sure it is safe, runs it read-only, and shows you the chart, the explanation and the query behind it.**
 
 The demo business is **Northgate Footwear Co.**, an invented company that sells its own shoe brands through stores, online and
@@ -11,7 +11,7 @@ account performance and fill rate.
 
 [![ci](https://github.com/ayj22/sequelagent/actions/workflows/ci.yml/badge.svg)](https://github.com/ayj22/sequelagent/actions/workflows/ci.yml)
 
-![SequelAgent demo: typed questions answered with charts and SQL, and a destructive request refused](docs/demo.gif)
+![Governed Analyst demo: typed questions answered with charts and SQL, and a destructive request refused](docs/demo.gif)
 
 *A one-minute walkthrough, recorded from the running app, replaying saved replies from the model.*
 
@@ -32,7 +32,7 @@ When a query fails, the agent reads the error and tries to repair it.
 
 ## Why it exists
 
-Most text-to-SQL demos stop at "the model wrote a query". SequelAgent is built around the parts that decide whether such a tool
+Most text-to-SQL demos stop at "the model wrote a query". Governed Analyst is built around the parts that decide whether such a tool
 can be used at work: shared metric definitions, treating the model as untrusted, and scoring accuracy and safety against a fixed
 question set.
 
