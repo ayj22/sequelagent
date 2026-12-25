@@ -1,7 +1,7 @@
 """Look and small building blocks shared by the app's pages."""
 import html
 
-ACCENT = "#4F46E5"
+ACCENT = "#d93a10"
 
 
 def tiles(items: list[tuple[str, str, str]]) -> str:

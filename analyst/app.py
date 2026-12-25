@@ -32,14 +32,14 @@ STYLE = """
 .block-container {max-width: 1060px; padding-top: 2.2rem; padding-bottom: 3rem;}
 header[data-testid="stHeader"] {background: transparent;}
 .bar {display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;}
-.bar .co {font-size: 1.55rem; font-weight: 750; color: #14162B; line-height: 1.2;}
-.bar .sub {color: #5B5F7A; font-size: .9rem;}
-.pill {background: #EEF2FF; color: #3730A3; border-radius: 999px; padding: 6px 14px; font-size: .82rem; font-weight: 600;}
+.bar .co {font-size: 1.55rem; font-weight: 750; color: #140e0c; line-height: 1.2;}
+.bar .sub {color: #5b5552; font-size: .9rem;}
+.pill {background: #fdeae4; color: #a82c08; border-radius: 999px; padding: 6px 14px; font-size: .82rem; font-weight: 600;}
 .kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px;}
-.kpi {background: #fff; border: 1px solid #E6E8F2; border-radius: 14px; padding: 14px 16px;}
-.kpi .l {color: #5B5F7A; font-size: .8rem;} .kpi .n {font-size: 1.6rem; font-weight: 750; color: #14162B;}
-.kpi .d {font-size: .76rem; color: #5B5F7A;} .up {color: #047857; font-weight: 700;} .down {color: #B91C1C; font-weight: 700;}
-.card {background: #fff; border: 1px solid #E6E8F2; border-radius: 16px; padding: 18px 22px; margin: 6px 0 12px 0;}
+.kpi {background: #fff; border: 1px solid #e4dfdc; border-radius: 14px; padding: 14px 16px;}
+.kpi .l {color: #5b5552; font-size: .8rem;} .kpi .n {font-size: 1.6rem; font-weight: 750; color: #140e0c;}
+.kpi .d {font-size: .76rem; color: #5b5552;} .up {color: #047857; font-weight: 700;} .down {color: #B91C1C; font-weight: 700;}
+.card {background: #fff; border: 1px solid #e4dfdc; border-radius: 16px; padding: 18px 22px; margin: 6px 0 12px 0;}
 .card .tag {font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px;}
 .card .text {font-size: 1.18rem; line-height: 1.5;}
 .ok {border-left: 6px solid #10B981;} .ok .tag {color: #047857;}
@@ -47,20 +47,24 @@ header[data-testid="stHeader"] {background: transparent;}
 .stop {border-left: 6px solid #EF4444;} .stop .tag {color: #B91C1C;}
 .checks {display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 14px 0;}
 .checks span {background: #ECFDF5; color: #065F46; border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 600;}
-.big {background: #fff; border: 1px solid #E6E8F2; border-radius: 16px; padding: 20px 24px; margin-bottom: 12px;}
-.big .n {font-size: 2.6rem; font-weight: 750; color: #312E81; line-height: 1.15;}
-.big .l {color: #5B5F7A; font-size: .9rem;}
-.turn {border-left: 3px solid #C7D2FE; padding: 2px 0 2px 12px; margin: 0 0 10px 0;}
-.turn .q {font-weight: 650; color: #14162B;} .turn .a {color: #5B5F7A; font-size: .9rem;}
-.asked {font-size: 1.05rem; font-weight: 700; color: #14162B; margin: 8px 0 2px 0;}
-.understood {color: #3730A3; background: #EEF2FF; border-radius: 10px; padding: 8px 12px; font-size: .9rem; margin: 4px 0 6px 0;}
-[class*="st-key-example-"] button {width: 100%; text-align: left; justify-content: flex-start; background: #fff; border: 1px solid #E0E3F0;
+.big {background: #fff; border: 1px solid #e4dfdc; border-radius: 16px; padding: 20px 24px; margin-bottom: 12px;}
+.big .n {font-size: 2.6rem; font-weight: 750; color: #c93308; line-height: 1.15;}
+.big .l {color: #5b5552; font-size: .9rem;}
+.turn {border-left: 3px solid #ffb9a5; padding: 2px 0 2px 12px; margin: 0 0 10px 0;}
+.turn .q {font-weight: 650; color: #140e0c;} .turn .a {color: #5b5552; font-size: .9rem;}
+.asked {font-size: 1.05rem; font-weight: 700; color: #140e0c; margin: 8px 0 2px 0;}
+.understood {color: #a82c08; background: #fdeae4; border-radius: 10px; padding: 8px 12px; font-size: .9rem; margin: 4px 0 6px 0;}
+[class*="st-key-example-"] button {width: 100%; text-align: left; justify-content: flex-start; background: #fff; border: 1px solid #e4dfdc;
        min-height: 88px; height: auto;}
 [class*="st-key-example-"] button p {white-space: normal; text-align: left; line-height: 1.4;}
 [class*="st-key-example-"] button > div {justify-content: flex-start; width: 100%;}
-[class*="st-key-example-"] button:hover {border-color: #4F46E5; box-shadow: 0 4px 14px rgba(79,70,229,.14);}
-div[data-testid="stForm"] {background: #fff; border: 1px solid #E6E8F2; border-radius: 16px;}
+[class*="st-key-example-"] button:hover {border-color: #d93a10; box-shadow: 0 4px 14px rgba(217,58,16,.16);}
+div[data-testid="stForm"] {background: #fff; border: 1px solid #e4dfdc; border-radius: 16px;}
 div[data-testid="stTextInput"] input {font-size: 1.08rem;}
+.bar {background: #ff4a1c; border-radius: 16px; padding: 22px 28px;} .bar .co, .bar .sub {color: #160a06;}
+.bar .pill {background: #160a06; color: #fff;}
+.co, .big .n, .kpi .n {font-family: "Sofia Sans Condensed", sans-serif; font-weight: 800;}
+.kpi {border: 2px solid #140e0c;} .kpi .n {color: #c93308; font-size: 2rem;}
 </style>
 """
 
@@ -147,14 +151,14 @@ def draw(a: agent.Answer) -> None:
         axis_format = {"money": "$~s", "percent": ".0f", "ratio": ".1f"}.get(present.column_kind(y), "~s")
         base = alt.Chart(data).encode(
             x=alt.X("x:N", sort=None, title=None, axis=alt.Axis(labelAngle=0 if len(data) <= 8 else -40, labelFontSize=13)),
-            y=alt.Y("y:Q", title=present.label(y), axis=alt.Axis(format=axis_format, gridColor="#EEF0F7")),
+            y=alt.Y("y:Q", title=present.label(y), axis=alt.Axis(format=axis_format, gridColor="#f0ebe8")),
             tooltip=[alt.Tooltip("x:N", title=present.label(x)), alt.Tooltip("shown:N", title=present.label(y))])
         if kind == "bar":
             marks = base.mark_bar(color=ui.ACCENT, cornerRadiusTopLeft=8, cornerRadiusTopRight=8)
         else:
             marks = base.mark_line(color=ui.ACCENT, strokeWidth=3, point=alt.OverlayMarkDef(color=ui.ACCENT, size=80, filled=True))
         if len(data) <= 10:
-            marks = marks + base.mark_text(dy=-12, fontSize=13, fontWeight="bold", color="#14162B").encode(text="shown:N")
+            marks = marks + base.mark_text(dy=-12, fontSize=13, fontWeight="bold", color="#140e0c").encode(text="shown:N")
         st.altair_chart(marks.properties(height=340).configure_view(strokeWidth=0), width="stretch")
     table = pd.DataFrame({present.label(c): [present.show(r[i], c) for r in a.rows] for i, c in enumerate(a.columns)})
     # the chart shows one measure, so when the answer has more, the table is open

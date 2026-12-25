@@ -13,7 +13,7 @@ account performance and fill rate.
 
 ![SequelAgent demo: typed questions answered with charts and SQL, and a destructive request refused](docs/demo.gif)
 
-*A one-minute walkthrough, recorded from the running app with live model calls.*
+*A one-minute walkthrough, recorded from the running app, replaying saved replies from the model.*
 
 ## What "governed" means here
 

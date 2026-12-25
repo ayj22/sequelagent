@@ -26,7 +26,7 @@ def _bars(frame: pd.DataFrame, x: str, y: str, horizontal: bool = False) -> alt.
         return chart.properties(height=max(90, 34 * len(frame)))
     chart = alt.Chart(frame).mark_bar(color=ui.ACCENT, cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
         x=alt.X(f"{x}:N", sort=None, title=None, axis=alt.Axis(labelAngle=-40)),
-        y=alt.Y(f"{y}:Q", title=y, axis=alt.Axis(tickMinStep=1, format="d", gridColor="#EEF0F7")), tooltip=tooltip)
+        y=alt.Y(f"{y}:Q", title=y, axis=alt.Axis(tickMinStep=1, format="d", gridColor="#f0ebe8")), tooltip=tooltip)
     return chart.properties(height=260)
 
 
