@@ -12,7 +12,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from analyst import adoption_view, agent, overview, present, semantic, ui, usage, warehouse
+from analyst import adoption_view, agent, bootstrap, overview, present, semantic, ui, usage, warehouse
 from analyst.config import ROOT, load_env, model_name
 from analyst.limits import RateLimit
 from analyst.llm import ModelError, OpenAIModel
@@ -280,6 +280,13 @@ st.session_state.setdefault("session", uuid.uuid4().hex)
 pages = [st.Page(ask_page, title="Ask", icon="💬", default=True)]
 if os.environ.get("SEQUELAGENT_HIDE_ADOPTION", "").strip() not in ("1", "true", "yes"):
     pages.append(st.Page(adoption_view.render, title="Adoption", icon="📈", url_path="adoption"))
+
+@st.cache_resource(show_spinner="Building the demo data. This takes about a minute the first time.")
+def demo_data() -> bool:          # cached, so visitors arriving together wait for one build
+    return bootstrap.ensure_data()
+
+
+demo_data()
 page = st.navigation(pages)
 sidebar()
 page.run()
