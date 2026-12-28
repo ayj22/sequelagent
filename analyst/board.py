@@ -6,7 +6,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from . import decide
+from . import decide, explain
 from .decide import SCALE, Decision, money, show, signed
 
 LOG = Path(__file__).resolve().parent.parent / "data" / "choices.jsonl"
@@ -74,7 +74,7 @@ def _verdict(x) -> None:
         t = x.test.test
         test = (f"<p><b>Before you commit:</b> {e(t.name)}. It costs about {money(t.cost)}, takes {_days(t.days)}, and is worth up to "
                 f"{money(x.test.worth)}.</p>")
-    _html(f'<div class="ask"><h2>{e(d.question)}</h2><dl>{facts}</dl></div><div>{_tag(x.verdict, TONES[x.verdict])}'
+    _html(f'<div class="ask"><h2>{e(d.question)}</h2><dl>{facts}</dl></div><div>{_tag(x.verdict, TONES[x.verdict])}{explain.html('The suggestion', explain.BOARD['The suggestion'])}'
           f'<h2>{e(b.choice.name)}</h2>{result}{test}<p class="con"><b>Strongest reason not to:</b> {e(x.against)}</p></div>', "verdict")
 
 
@@ -279,13 +279,13 @@ def _track() -> None:
 
 def _card(title: str):
     box = st.container(border=True)
-    box.subheader(title)
+    box.subheader(title, help=explain.md(explain.BOARD[title]))
     return box
 
 
-def board(d: Decision) -> None:
-    """The whole decision on one page."""
-    st.html(STYLE)
+def board(d: Decision):
+    """The whole decision on one page. Returns the solved decision, so the chat can answer from it."""
+    st.html(STYLE + explain.STYLE)
     original = {i.key: i for i in d.inputs}
     now = _changed(d)
     current = decide.replace(d, inputs=now)
@@ -319,3 +319,4 @@ def board(d: Decision) -> None:
         _after(x)
     with _card("Did past decisions work?"):
         _track()
+    return x

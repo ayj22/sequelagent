@@ -6,7 +6,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from analyst import present, ui, usage
+from analyst import explain, present, ui, usage
+from analyst.notes import tip
 from analyst.usage_sample import sample_events
 
 PERIODS = {"Last 7 days": 7, "Last 30 days": 30, "Last 12 weeks": 84, "All time": None}
@@ -31,7 +32,8 @@ def _bars(frame: pd.DataFrame, x: str, y: str, horizontal: bool = False) -> alt.
 
 
 def render() -> None:
-    st.markdown("### Adoption")
+    st.html(explain.STYLE)
+    st.markdown("### Adoption", help=tip("Adoption"))
     st.caption("Is the analyst used, does it help, and what should be fixed next.")
     try:
         real = usage.events()
@@ -68,23 +70,23 @@ def render() -> None:
         ("Output tokens", f"{s['output_tokens']:,}", "returned by the model"),
         ("Estimated cost", cost, "at your configured prices" if s["cost"] is not None else "set the two price settings")]))
 
-    st.markdown("#### Questions per week")
+    st.markdown("#### Questions per week", help=tip("Questions per week"))
     st.altair_chart(_bars(pd.DataFrame({"Week of": [f"{w:%b %-d}" for w, _ in s["by_week"]],
                                         "Questions": [n for _, n in s["by_week"]]}), "Week of", "Questions"), width="stretch")
     left, right = st.columns(2)
     with left:
-        st.markdown("#### Outcomes")
+        st.markdown("#### Outcomes", help=tip("Outcomes"))
         st.altair_chart(_bars(pd.DataFrame({"Outcome": [OUTCOMES.get(k, k) for k in s["by_status"]],
                                             "Questions": list(s["by_status"].values())}), "Outcome", "Questions", True), width="stretch")
     with right:
-        st.markdown("#### Why answers were not helpful")
+        st.markdown("#### Why answers were not helpful", help=tip("Why answers were not helpful"))
         if s["reasons"]:
             st.altair_chart(_bars(pd.DataFrame({"Reason": list(s["reasons"]), "Answers": list(s["reasons"].values())}),
                                   "Reason", "Answers", True), width="stretch")
         else:
             st.caption("No reasons recorded in this period.")
 
-    st.markdown("#### Needs attention")
+    st.markdown("#### Needs attention", help=tip("Needs attention"))
     st.caption("The newest questions that were not answered, or were rated not helpful: the backlog for new data and definitions.")
     if s["attention"]:
         st.dataframe(pd.DataFrame([{"Asked": e["asked_at"][:10], "Question": e["question"],

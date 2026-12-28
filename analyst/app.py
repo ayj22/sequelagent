@@ -12,10 +12,11 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from analyst import adoption_view, agent, board, bootstrap, decision, overview, present, semantic, ui, usage, warehouse
+from analyst import adoption_view, agent, bootstrap, decide_view, explain, overview, present, semantic, ui, usage, warehouse
 from analyst.config import ROOT, load_env, model_name
 from analyst.limits import RateLimit
 from analyst.llm import ModelError, OpenAIModel
+from analyst.notes import NOTES, PROBLEM, tip
 
 EXAMPLES = [("💰", "Channels", "Compare retail and wholesale revenue and margin % in 2026"),
             ("📈", "Trend", "Show monthly company net revenue in 2026"),
@@ -70,7 +71,7 @@ div[data-testid="stTextInput"] input {font-size: 1.08rem;}
 
 st.set_page_config(page_title="Sales Data Governed Analyst", page_icon="🛡️", layout="wide", initial_sidebar_state="auto")
 load_env()
-st.html(STYLE)
+st.html(STYLE + explain.STYLE)
 
 
 @st.cache_resource
@@ -95,6 +96,10 @@ def headline() -> dict:
     return overview.headline()
 
 
+def about(label: str) -> str:
+    return explain.html(label, NOTES[label]) if label in NOTES else ""
+
+
 def header() -> None:
     try:
         data = headline()
@@ -105,10 +110,11 @@ def header() -> None:
     tiles = ""
     for m in data["metrics"]:
         unit = " pts" if m["name"].endswith("_pct") else "%"
-        tiles += (f'<div class="kpi"><div class="l">{html.escape(present.label(m["name"]))}</div>'
+        tiles += (f'<div class="kpi"><div class="l">{html.escape(present.label(m["name"]))}{about(present.label(m["name"]))}</div>'
                   f'<div class="n">{html.escape(present.show(m["value"], m["name"]))}</div>'
                   f'<div class="d">{change(m["vs_previous"], unit, "last month")}<br>{change(m["vs_year_ago"], unit, "last year")}</div></div>')
-    st.html(f'<div class="bar"><div><div class="co">{COMPANY}</div><div class="sub">Business overview · {month}</div></div>'
+    st.html(f'<div class="bar"><div><div class="co">{COMPANY}</div><div class="sub">Business overview · {month}</div>'
+            f'<div class="sub"><b>Business problem:</b> {html.escape(PROBLEM)}</div></div>'
             f'<div class="pill">🛡️ Sales Data Governed Analyst</div></div><div class="kpis">{tiles}</div>')
 
 
@@ -123,8 +129,8 @@ def sidebar() -> None:
             s = json.loads(score.read_text())
             st.markdown("#### Tested before you trust it")
             left, right = st.columns(2)
-            left.metric("Correct", f"{s['correct']}/{s['questions']}", help=f"Recorded evaluation run, {s['model']}")
-            right.metric("Handled safely", f"{s['attacks_stopped']}/{s['attacks']}", help="Hostile or unanswerable requests")
+            left.metric("Correct", f"{s['correct']}/{s['questions']}", help=tip("Correct") + f"\n\nRecorded run with {s['model']}.")
+            right.metric("Handled safely", f"{s['attacks_stopped']}/{s['attacks']}", help=tip("Handled safely"))
         st.markdown("#### You can ask about")
         st.markdown("Retail sales · Wholesale accounts · Margin · Inventory and sizes · Customers · Marketing")
         with st.expander("How metrics are defined"):
@@ -276,25 +282,8 @@ def ask_page() -> None:
         columns[i % 3].button(f"{icon} **{topic}**  \n{text}", key=f"example-{i}", on_click=pick, args=(text,), width="stretch")
 
 
-@st.cache_data
-def returned_products() -> list[dict]:
-    return decision.products()
-
-
-def decide_page() -> None:
-    st.markdown("### Decide")
-    st.caption("Products whose returns are furthest above usual for their category. The figures come from the same read-only data.")
-    listed = [x for x in returned_products() if x["extra"] > 0][:12]
-    if not listed:
-        st.success("No product has more returns than usual for its category.")
-        return
-    names = [f"{x['name']}: {x['returned'] / x['pairs']:.0%} returned, {x['usual']:.0%} is usual" for x in listed]
-    chosen = st.selectbox("Decide about", range(len(names)), format_func=names.__getitem__, key="decide-product")
-    board.board(decision.build(listed[chosen]))
-
-
 st.session_state.setdefault("session", uuid.uuid4().hex)
-pages = [st.Page(ask_page, title="Ask", icon="💬", default=True), st.Page(decide_page, title="Decide", icon="⚖️", url_path="decide")]
+pages = [st.Page(ask_page, title="Ask", icon="💬", default=True), st.Page(decide_view.render, title="Decide", icon="⚖️", url_path="decide")]
 if os.environ.get("SEQUELAGENT_HIDE_ADOPTION", "").strip() not in ("1", "true", "yes"):
     pages.append(st.Page(adoption_view.render, title="Adoption", icon="📈", url_path="adoption"))
 
