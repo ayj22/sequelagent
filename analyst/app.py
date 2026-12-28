@@ -12,7 +12,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from analyst import adoption_view, agent, bootstrap, overview, present, semantic, ui, usage, warehouse
+from analyst import adoption_view, agent, board, bootstrap, decision, overview, present, semantic, ui, usage, warehouse
 from analyst.config import ROOT, load_env, model_name
 from analyst.limits import RateLimit
 from analyst.llm import ModelError, OpenAIModel
@@ -68,7 +68,7 @@ div[data-testid="stTextInput"] input {font-size: 1.08rem;}
 </style>
 """
 
-st.set_page_config(page_title="Governed Analyst", page_icon="🛡️", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Governed Analyst", page_icon="🛡️", layout="wide", initial_sidebar_state="auto")
 load_env()
 st.html(STYLE)
 
@@ -276,8 +276,25 @@ def ask_page() -> None:
         columns[i % 3].button(f"{icon} **{topic}**  \n{text}", key=f"example-{i}", on_click=pick, args=(text,), width="stretch")
 
 
+@st.cache_data
+def returned_products() -> list[dict]:
+    return decision.products()
+
+
+def decide_page() -> None:
+    st.markdown("### Decide")
+    st.caption("Products whose returns are furthest above usual for their category. The figures come from the same read-only data.")
+    listed = [x for x in returned_products() if x["extra"] > 0][:12]
+    if not listed:
+        st.success("No product has more returns than usual for its category.")
+        return
+    names = [f"{x['name']}: {x['returned'] / x['pairs']:.0%} returned, {x['usual']:.0%} is usual" for x in listed]
+    chosen = st.selectbox("Decide about", range(len(names)), format_func=names.__getitem__, key="decide-product")
+    board.board(decision.build(listed[chosen]))
+
+
 st.session_state.setdefault("session", uuid.uuid4().hex)
-pages = [st.Page(ask_page, title="Ask", icon="💬", default=True)]
+pages = [st.Page(ask_page, title="Ask", icon="💬", default=True), st.Page(decide_page, title="Decide", icon="⚖️", url_path="decide")]
 if os.environ.get("SEQUELAGENT_HIDE_ADOPTION", "").strip() not in ("1", "true", "yes"):
     pages.append(st.Page(adoption_view.render, title="Adoption", icon="📈", url_path="adoption"))
 

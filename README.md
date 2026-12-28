@@ -74,9 +74,23 @@ What the app does for the person asking:
 
 `make demo` re-records the walkthrough.
 
+## The decision page
+
+One page answers what to do about a product with too many returns. It shows:
+
+- the suggestion, its likely range, the strongest reason not to follow it, and what would change the answer
+- every choice against changing nothing, tried on the same 2,000 possible futures, including any choice a rule blocks and what that rule costs
+- each input with its source and strength. Move a slider, or enter a test result, and the page recalculates
+- which test is worth its cost before you commit
+- your decision, kept with its forecast, so you can enter the real result later and see how good the forecasts are
+
+Return rates and margins come from the same read-only tables as the answers. Costs and other inputs marked **Weak** are starting assumptions in `decision.py`. Replace them with yours before using a result.
+
+![The decision page](docs/decide.png)
+
 ## Adoption: is it used, and does it help?
 
-The second page is for whoever owns the analyst. The pictures use **generated sample data**, which the app always labels.
+The Adoption page is for whoever owns the analyst. The pictures use **generated sample data**, which the app always labels.
 
 ![Adoption page with questions, answer rate, helpful rate and questions per week](docs/adoption.png)
 
