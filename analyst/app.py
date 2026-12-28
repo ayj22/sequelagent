@@ -68,7 +68,7 @@ div[data-testid="stTextInput"] input {font-size: 1.08rem;}
 </style>
 """
 
-st.set_page_config(page_title="Governed Analyst", page_icon="🛡️", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="Sales Data Governed Analyst", page_icon="🛡️", layout="wide", initial_sidebar_state="auto")
 load_env()
 st.html(STYLE)
 
@@ -109,12 +109,12 @@ def header() -> None:
                   f'<div class="n">{html.escape(present.show(m["value"], m["name"]))}</div>'
                   f'<div class="d">{change(m["vs_previous"], unit, "last month")}<br>{change(m["vs_year_ago"], unit, "last year")}</div></div>')
     st.html(f'<div class="bar"><div><div class="co">{COMPANY}</div><div class="sub">Business overview · {month}</div></div>'
-            f'<div class="pill">🛡️ Governed Analyst</div></div><div class="kpis">{tiles}</div>')
+            f'<div class="pill">🛡️ Sales Data Governed Analyst</div></div><div class="kpis">{tiles}</div>')
 
 
 def sidebar() -> None:
     with st.sidebar:
-        st.markdown("## 🛡️ Governed Analyst")
+        st.markdown("## 🛡️ Sales Data Governed Analyst")
         st.markdown("**AI analyst** for footwear retail and wholesale")
         st.caption("Ask in plain English. It writes the query, checks it is safe, runs it read-only and shows its work. "
                    "Demo footwear company, fictional data, Jan 2025 to Sep 2026.")
@@ -206,7 +206,7 @@ def run_question(question: str) -> None:
         return
     thread = st.session_state.setdefault("thread", [])
     try:
-        with st.status("Governed Analyst is working…", expanded=True) as status:
+        with st.status("Sales Data Governed Analyst is working…", expanded=True) as status:
             a = agent.ask(question, model(), on_step=lambda step: status.write(STEPS[step]),
                           history=[agent.Turn(t.question, t.sql) for t in thread])
             status.update(label="Done", state="complete", expanded=False)

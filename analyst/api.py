@@ -13,7 +13,7 @@ from analyst.config import DB_PATH, load_env, model_name
 from analyst.limits import RateLimit
 from analyst.llm import ModelError, OpenAIModel
 
-app = FastAPI(title="Governed Analyst: AI analyst for Footwear Retail and Wholesale",
+app = FastAPI(title="Sales Data Governed Analyst: AI analyst for Footwear Retail and Wholesale",
               description="Ask a business question in plain English; get checked, read-only SQL and the answer.")
 
 

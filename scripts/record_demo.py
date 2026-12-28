@@ -71,7 +71,7 @@ def main() -> None:
                 frames.append((captioned(png, caption), ms))
                 return png
 
-            (DOCS / "home.png").write_bytes(snap("Governed Analyst: an AI analyst for a footwear business", 3500))
+            (DOCS / "home.png").write_bytes(snap("Sales Data Governed Analyst: an AI analyst for a footwear business", 3500))
             def show(locator, offset: int = 70) -> None:
                 locator.evaluate("e => e.scrollIntoView({block: 'start', behavior: 'instant'})")
                 page.evaluate(f"() => document.querySelector('[data-testid=stMain]').scrollBy(0, -{offset})")
