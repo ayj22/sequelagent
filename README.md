@@ -5,6 +5,10 @@
 **Ask a business question in plain English, follow up in your own words, and get checked answers. Sales Data Governed Analyst writes the SQL
 with the OpenAI API, makes sure it is safe, runs it read-only, and shows you the chart, the explanation and the query behind it.**
 
+**Business problem:** Business teams wait on analysts for routine answers, and unchecked AI-written SQL is a risk.
+
+**Method:** **Text-to-SQL** with a semantic layer (one shared definition per metric) and a safety check before any query runs.
+
 The demo business is **Northgate Footwear Co.**, an invented company that sells its own shoe brands through stores, online and
 to other retailers. Merchants and planners can ask about retail and wholesale margin, sizes running short, sell-through,
 account performance and fill rate.
